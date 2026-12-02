@@ -49,7 +49,8 @@ Drafts are shown, never sent. Sending requires the approval protocol in CLAUDE.m
 4. **Tier each item** per CLAUDE.md §8. For each, record privately: tier, goal id, the sender's
    contact tier, and whether it contains a request, a commitment, an FYI, or a decision.
 
-   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set, run
+   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set (or a
+   gitignored `.env` copied from `env.example` has it), run
    `python3 <files.scaledown> classify --text -` on the collapsed thread (sender, subject,
    snippet) and `python3 <files.scaledown> extract --text -` on the same text. Map
    `top_label` `escalation`/`tier1`/`tier2`/`tier3` onto CLAUDE.md §8; `escalation` still

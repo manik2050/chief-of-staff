@@ -61,7 +61,8 @@ If it does not fit on one screen, you have not prioritized.
    tiers in §8. Every item you surface must name its goal. Items matching no goal are
    `unaligned` and are counted, not listed.
 
-   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set, run
+   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set (or a
+   gitignored `.env` copied from `env.example` has it), run
    `python3 <files.scaledown> classify --text -` on each inbound item (sender + subject +
    snippet) and `python3 <files.scaledown> summarize --text -` on the briefing corpus. Use
    `top_label` / `summary` as inputs to your ranking, not as a replacement for `goals.yaml`.

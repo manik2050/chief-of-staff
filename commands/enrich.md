@@ -42,7 +42,8 @@ Writes to `contacts/`. Proposes outreach and never sends it.
    so and ask.
 
 4. **Log each interaction.** Append to `## Log` in reverse-chronological order. If
-   `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set, you may run
+   `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set (or a
+   gitignored `.env` has it), you may run
    `python3 <files.scaledown> summarize --text -` on a long thread before writing the
    one- or two-line log. If the key is missing or the command fails, print
    `ScaleDown unavailable` once and write the log from what you read. Never write the

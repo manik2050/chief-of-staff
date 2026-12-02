@@ -309,6 +309,7 @@ say ""
 say "Support files"
 copy_if_missing "$SCRIPT_DIR/core/paths.py"               "$COS_HOME/core/paths.py" --raw
 copy_if_missing "$SCRIPT_DIR/core/scaledown.py"           "$COS_HOME/core/scaledown.py" --raw
+copy_if_missing "$SCRIPT_DIR/env.example"                 "$COS_HOME/env.example" --raw
 copy_if_missing "$SCRIPT_DIR/docs/mcp-servers.md"         "$COS_HOME/docs/mcp-servers.md"
 copy_if_missing "$SCRIPT_DIR/docs/cursor-projects.md"     "$COS_HOME/docs/cursor-projects.md"
 copy_if_missing "$SCRIPT_DIR/docs/pstack.md"              "$COS_HOME/docs/pstack.md"

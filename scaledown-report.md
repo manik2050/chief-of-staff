@@ -20,7 +20,7 @@ Open-ended drafting stays on the host model. Prompts are **Untuned**.
 | Integration points added | 3 (`sd_classify`, `sd_extract`, `sd_summarize`) |
 | Providers detected | none (host agent + new ScaleDown HTTP helper) |
 | Tuning status | Untuned (`TODO(scaledown): UNTUNED DRAFT`) |
-| `SCALEDOWN_API_KEY` | must be exported in the environment; never written to a file |
+| `SCALEDOWN_API_KEY` | environment, or gitignored `.env` copied from `env.example` |
 
 ### Call complexity breakdown
 

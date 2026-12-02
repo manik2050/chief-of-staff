@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """ScaleDown SLM helpers for Chief of Staff classify / extract / summarize.
 
-Reads SCALEDOWN_API_KEY from the environment. Never writes the key to a file
-and never prints it. Standard library only.
+Reads SCALEDOWN_API_KEY from the environment, then from a gitignored `.env`
+next to this repo (or `$COS_HOME/.env`). Never writes the key, never prints it,
+and never loads a filled `env.example`. Standard library only.
 
 TODO(scaledown): UNTUNED DRAFT. Rubrics, entity descriptions, and summary
 instructions are drafts until /slm-agent:optimize has a winning prompt.
@@ -24,6 +25,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 BASE_URL = "https://api.scaledown.ai"
@@ -87,18 +89,61 @@ class ScaleDownError(RuntimeError):
     """HTTP or payload failure. Message must never include the API key."""
 
 
+def _parse_env_file(path: Path) -> dict[str, str]:
+    """Read KEY=VALUE lines. Values are not logged."""
+    parsed: dict[str, str] = {}
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        return parsed
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = line.split("=", 1)
+        name = name.strip()
+        value = value.strip().strip("'").strip('"')
+        if name:
+            parsed[name] = value
+    return parsed
+
+
 class ScaleDown:
     """HTTP client for api.scaledown.ai. One class so the contract stays in one place."""
 
     @staticmethod
+    def env_file_candidates() -> list[Path]:
+        """Gitignored `.env` locations only. `env.example` is never read."""
+        here = Path(__file__).resolve().parent.parent
+        candidates = [Path.cwd() / ".env", here / ".env"]
+        cos_home = os.environ.get("COS_HOME", "").strip()
+        if cos_home:
+            candidates.append(Path(cos_home) / ".env")
+        seen: set[str] = set()
+        unique: list[Path] = []
+        for path in candidates:
+            key = str(path)
+            if key in seen:
+                continue
+            seen.add(key)
+            unique.append(path)
+        return unique
+
+    @staticmethod
     def api_key() -> str:
-        key = os.environ.get(ENV_KEY, "")
-        if not key.strip():
-            raise MissingKeyError(
-                f"{ENV_KEY} is not set. Export it in the environment "
-                "(https://scaledown.ai/dashboard). Do not write it to a file."
-            )
-        return key
+        key = os.environ.get(ENV_KEY, "").strip()
+        if key:
+            return key
+        for path in ScaleDown.env_file_candidates():
+            if not path.is_file():
+                continue
+            found = _parse_env_file(path).get(ENV_KEY, "").strip()
+            if found:
+                return found
+        raise MissingKeyError(
+            f"{ENV_KEY} is not set. Export it, or put it in a gitignored `.env` "
+            f"(copy env.example). Do not paste it into chat or into env.example."
+        )
 
     @staticmethod
     def post(path: str, body: dict[str, Any], retries: int = 4) -> dict[str, Any]:

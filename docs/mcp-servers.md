@@ -119,8 +119,8 @@ and calendar read (plus free/busy) before any create-event scope.
   checkout of this repo. Both are places you will eventually copy, sync, or share.
 - Keep credentials in a dedicated directory (`~/.config/cos/` works) and point at them with
   environment variables, as in the example above.
-- `SCALEDOWN_API_KEY` stays in the environment. Never write it into this repo or the install
-  root.
+- `SCALEDOWN_API_KEY` stays in the environment or a gitignored `.env` copied from
+  `env.example`. Never commit the filled file, and never put a real key in `env.example`.
 - `.gitignore` in this repo blocks the obvious filenames, but the real protection is not putting
   them here in the first place.
 - Prefer a dedicated OAuth client for this tooling so you can revoke it independently.

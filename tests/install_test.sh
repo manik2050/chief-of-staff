@@ -98,6 +98,7 @@ check_file "$COS/my-tasks.yaml"
 check_file "$COS/schedules.yaml"
 check_file "$COS/core/paths.py"
 check_file "$COS/core/scaledown.py"
+check_file "$COS/env.example"
 check_file "$COS/docs/mcp-servers.md"
 check_file "$COS/contacts/_template.md"
 check_file "$COS/contacts/jordan-rivera.md"
@@ -260,6 +261,12 @@ grep -q "Europe/London" "$COS/schedules.yaml"  && pass "timezone substituted int
 grep -q "Ada Lovelace" "$H1/.claude/commands/gm.md" && pass "name substituted into /gm"         || fail "name missing from gm.md"
 grep -q "Ada Lovelace" "$H1/.cursor/commands/gm.md" && pass "name substituted into Cursor /gm"  || fail "name missing from Cursor gm.md"
 grep -qF "@$COS/CLAUDE.md" "$H1/.claude/CLAUDE.md"  && pass "user memory imports the OS"        || fail "user memory does not import the OS"
+if grep -qx 'SCALEDOWN_API_KEY=' "$REPO_DIR/env.example" \
+   && grep -qx 'SCALEDOWN_API_KEY=' "$COS/env.example"; then
+  pass "env.example keeps SCALEDOWN_API_KEY empty"
+else
+  fail "env.example must leave SCALEDOWN_API_KEY empty"
+fi
 grep -qF "@klodr/gmail-mcp" "$COS/docs/mcp.json.example" \
   && pass "pinned Gmail MCP package is installed" || fail "mcp.json.example missing @klodr/gmail-mcp"
 grep -qF "@cocal/google-calendar-mcp" "$COS/docs/mcp.json.example" \

@@ -289,10 +289,11 @@ If the `inbound` block is missing, email is `cos` and X is `none`.
 | GitHub | No | Optional follow-on for `/dispatch` (issue or PR draft) | Assignment stays file-only; say "GitHub unavailable" |
 | ScaleDown | No | Classify inbound, extract commitments, summarize long threads via `core/scaledown.py` | Print `ScaleDown unavailable` and continue with host judgment |
 
-`core/scaledown.py` reads `SCALEDOWN_API_KEY` from the environment. Never write that key to a
-file, never print it, and never put it in `paths.json`. Playbooks call classify / extract /
-summarize only when the variable is set. Drafting replies and open-ended briefing prose stay
-on the host model.
+`core/scaledown.py` reads `SCALEDOWN_API_KEY` from the environment, then from a gitignored
+`.env` (copy `env.example`). Never print the key, never put it in `env.example` or
+`paths.json`, and never commit `.env`. Playbooks call classify / extract / summarize only
+when a key is available. Drafting replies and open-ended briefing prose stay on the host
+model.
 
 Rules for tool use:
 - Calendar, Gmail, Slack, and filesystem reads are free to call when this OS owns the channel.

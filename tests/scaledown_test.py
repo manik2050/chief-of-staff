@@ -7,8 +7,10 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from email.message import Message
+from pathlib import Path
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -36,9 +38,10 @@ class ScaleDownTests(unittest.TestCase):
     def test_missing_key_does_not_call_network(self) -> None:
         env = {k: v for k, v in os.environ.items() if k != "SCALEDOWN_API_KEY"}
         with patch.dict(os.environ, env, clear=True):
-            with patch.object(scaledown.urllib.request, "urlopen") as urlopen:
-                with self.assertRaises(scaledown.MissingKeyError) as ctx:
-                    scaledown.ScaleDown.classify("hello")
+            with patch.object(scaledown.ScaleDown, "env_file_candidates", return_value=[]):
+                with patch.object(scaledown.urllib.request, "urlopen") as urlopen:
+                    with self.assertRaises(scaledown.MissingKeyError) as ctx:
+                        scaledown.ScaleDown.classify("hello")
         urlopen.assert_not_called()
         self.assertIn("SCALEDOWN_API_KEY", str(ctx.exception))
         self.assertNotIn("sk-", str(ctx.exception))
@@ -105,11 +108,33 @@ class ScaleDownTests(unittest.TestCase):
     def test_cli_missing_key_exits_2(self) -> None:
         env = {k: v for k, v in os.environ.items() if k != "SCALEDOWN_API_KEY"}
         with patch.dict(os.environ, env, clear=True):
-            stderr = io.StringIO()
-            with patch.object(sys, "stderr", stderr):
-                code = scaledown.Cli.run(["classify", "--text", "hello"])
+            with patch.object(scaledown.ScaleDown, "env_file_candidates", return_value=[]):
+                stderr = io.StringIO()
+                with patch.object(sys, "stderr", stderr):
+                    code = scaledown.Cli.run(["classify", "--text", "hello"])
         self.assertEqual(code, 2)
         self.assertIn("SCALEDOWN_API_KEY", stderr.getvalue())
+
+    def test_reads_key_from_dotenv_without_printing_it(self) -> None:
+        env = {k: v for k, v in os.environ.items() if k != "SCALEDOWN_API_KEY"}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / ".env"
+            path.write_text("SCALEDOWN_API_KEY=file-key-not-real\n", encoding="utf-8")
+            body = {"top_label": "tier3", "scores": {"tier3": 1.0}}
+            with patch.dict(os.environ, env, clear=True):
+                with patch.object(
+                    scaledown.ScaleDown, "env_file_candidates", return_value=[path]
+                ):
+                    with patch.object(
+                        scaledown.urllib.request,
+                        "urlopen",
+                        return_value=FakeResponse(body),
+                    ) as urlopen:
+                        result = scaledown.ScaleDown.classify("newsletter")
+            request = urlopen.call_args[0][0]
+            self.assertEqual(result["top_label"], "tier3")
+            sent_key = request.headers.get("x-api-key") or request.get_header("X-api-key")
+            self.assertEqual(sent_key, "file-key-not-real")
 
 
 if __name__ == "__main__":
