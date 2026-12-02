@@ -113,6 +113,8 @@ It asserts:
 - a symlinked install root resolves consistently across the OS file, the import line, and
   `paths.json`, and stays idempotent when re-run through the symlink
 - `paths.json` lists `work_log` next to `briefings` / `drafts`
+- `core/scaledown.py` is installed, listed in `paths.json`, and its unit tests pass
+  (mocked HTTP only; never requires `SCALEDOWN_API_KEY`)
 - `/dispatch` maps explore → investigation, implement → feature, review → interrogate, and
   degrades to `execution: null` when pstack is off
 - `.github/workflows/install-test.yml` exists and invokes `./tests/install_test.sh`
