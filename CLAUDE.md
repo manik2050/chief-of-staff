@@ -287,6 +287,12 @@ If the `inbound` block is missing, email is `cos` and X is `none`.
 | Web search | No | Contact enrichment, company news | Mark enrichment as "no external check" |
 | Task tracker (Linear, Jira, etc.) | No | Syncing `my-tasks.yaml` with a team board | Treat `my-tasks.yaml` as standalone |
 | GitHub | No | Optional follow-on for `/dispatch` (issue or PR draft) | Assignment stays file-only; say "GitHub unavailable" |
+| ScaleDown | No | Classify inbound, extract commitments, summarize long threads via `core/scaledown.py` | Print `ScaleDown unavailable` and continue with host judgment |
+
+`core/scaledown.py` reads `SCALEDOWN_API_KEY` from the environment. Never write that key to a
+file, never print it, and never put it in `paths.json`. Playbooks call classify / extract /
+summarize only when the variable is set. Drafting replies and open-ended briefing prose stay
+on the host model.
 
 Rules for tool use:
 - Calendar, Gmail, Slack, and filesystem reads are free to call when this OS owns the channel.
@@ -323,6 +329,8 @@ briefing — do not run it unprompted, because it costs tool calls.
 - Missing MCP server → follow §11.
 - Missing pstack plugin → `/dispatch` still writes the assignment with `execution: null` and
   prints "pstack unavailable". Not a reason to skip the owner or the tier.
+- Missing `SCALEDOWN_API_KEY` or a ScaleDown HTTP failure → print `ScaleDown unavailable` in
+  one line and continue. Do not invent classify / extract / summarize results.
 - Conflicting information between a file and a tool → the tool wins for live state (calendar,
   inbox), the file wins for intent (goals, priorities, relationships). Say which you used.
 - No data at all for a briefing section → print the section header and "nothing". Never omit a

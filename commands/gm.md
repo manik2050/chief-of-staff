@@ -61,6 +61,13 @@ If it does not fit on one screen, you have not prioritized.
    tiers in §8. Every item you surface must name its goal. Items matching no goal are
    `unaligned` and are counted, not listed.
 
+   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set, run
+   `python3 <files.scaledown> classify --text -` on each inbound item (sender + subject +
+   snippet) and `python3 <files.scaledown> summarize --text -` on the briefing corpus. Use
+   `top_label` / `summary` as inputs to your ranking, not as a replacement for `goals.yaml`.
+   If the key is missing or the command exits non-zero, print `ScaleDown unavailable` once
+   and continue with host judgment. Never write the key to a file.
+
 6. **Check the tasks file.** Flag: anything due today or overdue, anything `waiting` and
    untouched for 5+ days, anything `blocked` where the blocker is {{NAME}} themselves. The last
    category goes first — self-blocked work is the cheapest thing to fix.
@@ -137,5 +144,7 @@ If it does not fit on one screen, you have not prioritized.
   their contents is not. If email is `external`, you did not open anything — do not guess
   what Grok already triaged.
 - Never call X from this command unless the on-demand gate in step 4 fires.
+- ScaleDown is optional. A missing key or a failed classify/summarize is not a reason to skip
+  the briefing.
 - Never surface more than five Tier 1 items. If there are more, the tiering is wrong — re-rank
   by goal priority and say the count you suppressed.

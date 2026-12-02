@@ -97,6 +97,7 @@ check_file "$COS/goals.yaml"
 check_file "$COS/my-tasks.yaml"
 check_file "$COS/schedules.yaml"
 check_file "$COS/core/paths.py"
+check_file "$COS/core/scaledown.py"
 check_file "$COS/docs/mcp-servers.md"
 check_file "$COS/contacts/_template.md"
 check_file "$COS/contacts/jordan-rivera.md"
@@ -180,9 +181,21 @@ grep -qF 'never scans' "$H1/.claude/commands/gm.md" \
   && grep -qF 'Email `external` or `none`' "$H1/.claude/commands/gm.md" \
   && pass "/gm skips external inbox and does not scan X" \
   || fail "/gm is missing inbound skip rules"
+grep -qF 'ScaleDown unavailable' "$H1/.claude/commands/gm.md" \
+  && grep -qF 'summarize --text' "$H1/.claude/commands/gm.md" \
+  && pass "/gm degrades when ScaleDown is unset" \
+  || fail "/gm is missing ScaleDown classify/summarize steps"
 grep -qF 'Pass inbox to override' "$H1/.claude/commands/triage.md" \
   && pass "/triage empty run does not re-triage external mail" \
   || fail "/triage is missing the external-mail stop line"
+grep -qF 'ScaleDown unavailable' "$H1/.claude/commands/triage.md" \
+  && grep -qF 'extract --text' "$H1/.claude/commands/triage.md" \
+  && pass "/triage degrades when ScaleDown is unset" \
+  || fail "/triage is missing ScaleDown classify/extract steps"
+grep -qF 'scaledown-slm-agent' "$COS/docs/mcp.json.example" \
+  && grep -qF '@scaledown/migration-agent' "$COS/docs/mcp.json.example" \
+  && pass "installed MCP example registers scaledown-slm-agent" \
+  || fail "mcp.json.example is missing scaledown-slm-agent"
 if grep -qF '"pstack"' "$REPO_DIR/.cursor/settings.json" \
    && grep -qF '"enabled": true' "$REPO_DIR/.cursor/settings.json"; then
   pass "repo enables pstack in .cursor/settings.json"
@@ -218,6 +231,17 @@ PY
     pass "paths.json lists work_log at the install dir"
   else
     fail "paths.json missing or wrong work_log dir"
+  fi
+  if python3 - "$COS/paths.json" "$COS/core/scaledown.py" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+got = data.get("files", {}).get("scaledown")
+sys.exit(0 if got == sys.argv[2] else 1)
+PY
+  then
+    pass "paths.json lists scaledown at the install helper"
+  else
+    fail "paths.json missing or wrong scaledown path"
   fi
 fi
 
@@ -347,6 +371,18 @@ run_install "$H4" --root "$LINK_ROOT" > "$WORK_DIR/install8.log" 2>&1 \
 check "still idempotent through the symlink" "$(fingerprint "$REAL_ROOT")" "$BEFORE_LINK"
 grep -q "0 created" "$WORK_DIR/install8.log" \
   && pass "second symlinked-root run reports 0 created" || fail "second symlinked-root run created files"
+
+# --------------------------------------------------------------- 8b. ScaleDown unit tests
+head_ "8b. ScaleDown helper unit tests"
+if command -v python3 >/dev/null 2>&1; then
+  if python3 "$REPO_DIR/tests/scaledown_test.py"; then
+    pass "core/scaledown.py unit tests"
+  else
+    fail "core/scaledown.py unit tests"
+  fi
+else
+  fail "python3 required for ScaleDown unit tests"
+fi
 
 # --------------------------------------------------------------------------- 9. yaml parses
 head_ "9. shipped YAML parses"

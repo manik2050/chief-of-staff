@@ -41,7 +41,12 @@ Writes to `contacts/`. Proposes outreach and never sends it.
    first, then full name. Never merge two files automatically — if you suspect a duplicate, say
    so and ask.
 
-4. **Log each interaction.** Append to `## Log` in reverse-chronological order:
+4. **Log each interaction.** Append to `## Log` in reverse-chronological order. If
+   `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set, you may run
+   `python3 <files.scaledown> summarize --text -` on a long thread before writing the
+   one- or two-line log. If the key is missing or the command fails, print
+   `ScaleDown unavailable` once and write the log from what you read. Never write the
+   key to a file.
 
    ```
    ### 2026-01-05 — <channel: email | call | meeting | chat>
@@ -99,3 +104,4 @@ Writes to `contacts/`. Proposes outreach and never sends it.
 - Never record speculation as fact. Anything from an external lookup is dated and attributed.
 - Never propose outreach to a `cold` contact without a hook that {{NAME}} would recognize.
 - Never scan Gmail or X to discover contacts when those channels are not `cos`.
+- ScaleDown is optional. A missing key is not a reason to skip enrichment.

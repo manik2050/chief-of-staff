@@ -38,17 +38,18 @@ if you decide you want to.
 | GitHub | Optional follow-on for `/dispatch` (draft an issue or PR) | Assignment stays a file; `/dispatch` prints "GitHub unavailable" |
 | X | A named post or a named `contacts/` person. Credits are spent per lookup. | Do not scan. `/gm` says nothing about X. |
 | Filesystem | Explicit access to the install root if your client sandboxes it | Usually built in |
+| ScaleDown SLM agent | Optional. Finds LLM call sites and plans migrations. Runtime classify / extract / summarize uses `core/scaledown.py` and `$SCALEDOWN_API_KEY`. | Print `ScaleDown unavailable` and keep host-model judgment |
 
 ## Installing
 
 Both Claude Code and Cursor read MCP server definitions from JSON. The shape is the same; only
-the file location differs. This kit pins two maintained packages so you are not left with
-placeholders:
+the file location differs. This kit pins maintained packages so you are not left with placeholders:
 
 | Server | npm package | Why this one |
 | --- | --- | --- |
 | Gmail | [`@klodr/gmail-mcp`](https://www.npmjs.com/package/@klodr/gmail-mcp) | Scope-gated tools. `gmail.readonly,gmail.compose` exposes read + drafts and **hides send**. |
 | Google Calendar | [`@cocal/google-calendar-mcp`](https://www.npmjs.com/package/@cocal/google-calendar-mcp) | Active `nspady/google-calendar-mcp` publish. `list-events` / `get-freebusy` are the reads `/gm` needs. |
+| ScaleDown | [`@scaledown/migration-agent`](https://www.npmjs.com/package/@scaledown/migration-agent) | Local evaluate tools. Runtime calls use `core/scaledown.py` and `$SCALEDOWN_API_KEY`. |
 
 A ready-to-copy config lives at [`.cursor/mcp.json.example`](../.cursor/mcp.json.example) in the
 repo (also installed to `docs/mcp.json.example` under the install root).
@@ -98,6 +99,10 @@ workspace), then replace the calendar credentials path with yours:
       "env": {
         "GOOGLE_OAUTH_CREDENTIALS": "/Users/you/.config/cos/gcp-oauth.keys.json"
       }
+    },
+    "scaledown-slm-agent": {
+      "command": "npx",
+      "args": ["-y", "@scaledown/migration-agent"]
     }
   }
 }
@@ -114,6 +119,8 @@ and calendar read (plus free/busy) before any create-event scope.
   checkout of this repo. Both are places you will eventually copy, sync, or share.
 - Keep credentials in a dedicated directory (`~/.config/cos/` works) and point at them with
   environment variables, as in the example above.
+- `SCALEDOWN_API_KEY` stays in the environment. Never write it into this repo or the install
+  root.
 - `.gitignore` in this repo blocks the obvious filenames, but the real protection is not putting
   them here in the first place.
 - Prefer a dedicated OAuth client for this tooling so you can revoke it independently.
