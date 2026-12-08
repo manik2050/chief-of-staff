@@ -82,6 +82,4 @@ views; federation and sharding, joins across data centers, might circumvent
 complex joins; reads can heavily outnumber writes 100:1 or even 1000:1;
 complex join can be very expensive, disk operations. Disadvantages:
 duplicated data; constraints to keep copies in sync add design complexity;
-under heavy write load it might perform worse than normalized.
-[Wikipedia: Denormalization](https://en.wikipedia.org/wiki/Denormalization)
-is the primer's further reading, opened).
+under heavy write load it might perform worse than normalized.)
