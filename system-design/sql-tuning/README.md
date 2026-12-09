@@ -40,13 +40,13 @@ keep it in memory. Tune the query cache.
 ```python
 # Toy counters, not a database. python3 - <<'PY' ... PY
 rows = ["Ada", "Bob", "Cam", "Dot", "Eve", "Fay", "Gus", "Hal"]
-index = {n: i for i, n in enumerate(rows)}
+index = {n: i for i, n in enumerate(rows)}  # a dict stands in for an index
 
 def char_jumps(i):
-    return 1  # CHAR: random access to slot i
+    return 1  # CHAR: random access to slot i, counted as 1 toy jump
 
 def varchar_walk(i):
-    # find the end of each string before moving onto the next
+    # toy steps: each string's characters plus 1 to find its end
     return sum(len(rows[j]) + 1 for j in range(i + 1))
 
 def scan(name):
@@ -59,7 +59,7 @@ def scan(name):
 
 def indexed(name):
     _ = index[name]
-    return 1
+    return 1  # 1 dict probe, not a B-tree walk
 
 def insert(name):
     rows.append(name)
@@ -77,8 +77,10 @@ print("insert_writes", insert("Ivy"))
 # insert_writes 2
 ```
 
-The 8 rows, CHAR 1 jump, VARCHAR walk 32, scan 8, index 1, and insert 2
-writes are the toy's, not a source. Placing an index can keep the data in
+The 8 rows, CHAR 1 jump, VARCHAR walk 32 toy steps (characters plus one
+end-of-string step each), scan 8, index 1 (a dict probe; the source says
+indices are usually a B-tree with searches in logarithmic time), and insert
+2 writes are the toy's, not a source. Placing an index can keep the data in
 memory, requiring more space; writes could also be slower since the index
 also needs to be updated. When loading large amounts of data, it might be
 faster to disable indices, load the data, then rebuild the indices. In
@@ -87,7 +89,7 @@ some cases, the query cache could lead to performance issues.
 Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
 (SQL tuning: broad topic, many books as reference; benchmark and profile
 to simulate and uncover bottlenecks; ab for high-load; slow query log;
-might point to tighten the schema — contiguous dumps, CHAR vs VARCHAR,
+might point to tighten the schema: contiguous dumps, CHAR vs VARCHAR,
 TEXT pointer and boolean search, INT to 2^32 / 4 billion, DECIMAL for
 currency, avoid large BLOBS, VARCHAR(255) and an 8 bit count, NOT NULL;
 good indices on SELECT / GROUP BY / ORDER BY / JOIN, B-tree, logarithmic
