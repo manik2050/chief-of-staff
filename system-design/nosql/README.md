@@ -33,15 +33,15 @@ kv = {"cart": "sku=A,n=2"}            # a dict stands in for a key-value store
 docs = {"p1": {"size": 9}, "p2": {"res": "4k"}}  # fields differ per document
 wide = {"r1": {"name": ("Ann", 1), "city": ("NYC", 2)}}  # (value, tick)
 arcs = [("Ann", "Bob"), ("Ann", "Cy")]  # (node, node) pairs stand in for arcs
-users, orders = {"u1": "Ann"}, [("o1", "u1")]  # denormalized, no join engine
+users, orders = {"u1": "Ann"}, [("o1", "u1")]  # separate tables, no join engine
 rep = {"A": "v2", "B": "v1"}          # two replicas; v1/v2 are toy labels
 print("kv", kv["cart"])
 print("docs", sorted(docs["p1"]), sorted(docs["p2"]))
 print("wide", sorted(wide["r1"]), "city tick", wide["r1"]["city"][1])
 print("graph", [b for a, b in arcs if a == "Ann"])
 print("join", [(o, users[u]) for o, u in orders])  # join done in the app
-print("lag", rep["A"], rep["B"])        # soft state: replicas disagree
-rep["B"] = rep["A"]                   # no further input: they converge
+print("lag", rep["A"], rep["B"])        # replicas A and B hold different versions
+rep["B"] = rep["A"]                   # toy copies A onto B; they match
 print("catch", rep["A"], rep["B"])
 # kv sku=A,n=2
 # docs ['size'] ['res']
@@ -68,7 +68,7 @@ community, code, tools, etc), lookups by index are very fast. Reasons
 for NoSQL: semi-structured data, dynamic or flexible schema,
 non-relational data, no need for complex joins, many TB (or PB) of data,
 very data intensive workload, very high throughput for IOPS. Sample data
-well-suited for NoSQL: clickstream and log data, leaderboard or scoring
+well-suited for NoSQL: rapid ingest of clickstream and log data, leaderboard or scoring
 data, temporary data such as a shopping cart, frequently accessed
 ('hot') tables, metadata/lookup tables.
 
