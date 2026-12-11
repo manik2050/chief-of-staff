@@ -13,10 +13,8 @@ than memory, resulting in cache misses, disk reads, and even slower
 performance. Back pressure can help by limiting the queue size, thereby
 maintaining a high throughput rate and good response times for jobs
 already in the queue. Once the queue fills up, clients get a server busy
-or HTTP 503 status code to try again later, perhaps with exponential
-backoff. Inexpensive calculations and realtime workflows might be better
-suited for synchronous operations, as introducing queues can add delays
-and complexity.
+or HTTP 503 status code to try again later. Clients can retry the request
+at a later time, perhaps with exponential backoff.
 
 ```
   producer
@@ -32,7 +30,7 @@ and complexity.
 ```
 
 ```python
-# Toy stand-in, not Celery or RabbitMQ. python3 - <<'PY' ... PY
+# Toy stand-in, not Celery. python3 - <<'PY' ... PY
 import queue
 import threading
 
@@ -51,12 +49,12 @@ def worker():
         q.task_done()
 
 rejected = None
-for job in jobs:
+for job in jobs:  # burst arrives before the worker starts, so the queue fills
     try:
         q.put_nowait(job)
         print("enq", job)
     except queue.Full:
-        print("503", job)
+        print("503", job)  # stands in for server busy / HTTP 503
         rejected = job
 
 t = threading.Thread(target=worker)  # one worker thread
@@ -74,16 +72,9 @@ print("ok", out)
 # ok ['resize:ok', 'thumb:ok', 'export:ok']
 ```
 
-A bound can keep work already queued from waiting behind an unbounded
-backlog; a full queue surfaces as server busy or HTTP 503, and the client
-retries later, perhaps with exponential backoff. Queues can add delays and
-complexity, so inexpensive calculations and realtime workflows might stay
-synchronous. Use a task queue when the job is computationally intensive
-and belongs in the background, or when scheduling is needed (Celery,
-primarily python). maxsize 2 and the three task names are the toy's, not
-the primer's.
+Use cases (e.g. inexpensive calculations and realtime workflows) might be
+better suited for synchronous operations, as introducing queues can add
+delays and complexity.
 
 Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
-(Task queues; Back pressure; Disadvantage(s): asynchronism; credit Donne
-Martin). Primer further reading: [What is the difference between a message
-queue and a task queue?](https://www.quora.com/What-is-the-difference-between-a-message-queue-and-a-task-queue-Why-would-a-task-queue-require-a-message-broker-like-RabbitMQ-Redis-Celery-or-IronMQ-to-function).
+(Task queues; Back pressure; Disadvantage(s): asynchronism).
