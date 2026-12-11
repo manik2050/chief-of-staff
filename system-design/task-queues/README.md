@@ -77,4 +77,4 @@ better suited for synchronous operations, as introducing queues can add
 delays and complexity.
 
 Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
-(Task queues; Back pressure; Disadvantage(s): asynchronism).
+(Task queues; Back pressure; Disadvantage(s): asynchronism). Credit Donne Martin.
