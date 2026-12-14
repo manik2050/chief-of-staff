@@ -4,156 +4,100 @@ Learning evidence for Day 53 system design. Not part of the Chief of Staff
 install. The installer does not copy this folder.
 
 Rate limiting means controlling the number of requests a user can make
-within a time window. The academy's login example is 5 attempts an hour;
-later attempts are blocked until the window passes. The limiter tracks a
-caller by IP address, user ID, or API key and rejects extras with HTTP
-429 Too Many Requests. That is meant to prevent abuse and server
-overload. Stripe's write-up (via the academy) calls a limiter a good
-choice if a change in the pace of requests does not affect the user
-experience, and names load shedding as rejecting low-priority traffic
-under heavy load.
+within a time window. For example, an app allows only 5 login attempts
+an hour; later attempts are blocked until the time window passes. The
+limiter tracks requests by IP address, user ID, or API key and rejects the
+extra ones (response status code: 429 Too Many Requests). This prevents
+abuse and server overload. A limiter is a good choice if a change in the
+pace of requests does not affect the user experience. Rejecting
+low-priority requests under heavy load is called load shedding.
 
-Token bucket is one of the most popular strategies, and the algorithm
-Stripe uses. Each user gets a bucket of tokens; new tokens are added at
-a fixed rate; each request needs one token; an empty bucket blocks. The
-academy's example: 5 tokens, refill 1 per hour, so a user can burst 5
-requests in a few seconds and then wait an hour for one more. Leaky
-bucket smooths traffic: requests are water, a hole drips at a constant
-rate (server capacity), overflow is a reject; unused capacity is lost,
-and bursts can be blocked. Fixed window counts inside equal blocks and
-resets to 0 at the next block; it is easy, but a caller can double the
-allowance by sending at the end of one window and the start of the next.
-Sliding window counter approximates the last hour from the current and
-previous windows; the count is approximate. Sliding window log stores
-timestamps, drops those outside the rolling window, and is precise and
-fair, at the cost of memory and CPU. People in a building might share an
-IP, so the academy prefers an API key for accuracy and fairness, and
-names sliding window log for a banking app that needs both.
+Token bucket is one of the most popular strategies, and the one Stripe
+uses: each user gets a bucket of tokens, new tokens are added at a fixed
+rate, each request needs 1 token, and an empty bucket blocks. With 5
+tokens and 1 token refilled per hour, a user can make 5 requests in a few
+seconds, then wait 1 hour for an extra one. Leaky bucket smooths traffic,
+but unused capacity is lost and it blocks requests during a traffic burst.
+Fixed window resets the counter to 0 when a new block starts; a user could
+double their allowed requests by sending them at the end of one window and
+the start of the next. Sliding window counter approximates the requests in
+the last hour, and the count is approximate. Sliding window log keeps
+request timestamps, so it is precise and fair, yet memory and CPU-intensive.
 
 ```
-  client (IP / user ID / API key)
-     |
-     v
-+------------------+  empty / over -> 429 (Stripe also names 503)
-|  rate limiter    |  token bucket (Stripe); Redis in-memory
-|                  |  panic mode: bypass / switch off on failure
-+------------------+
-     |  pass
-     v
-   API
+client (IP address, user ID, or API key)
+   |
+   v
++--------------------------------+
+| rate limiter                   |  over the limit:
+|   token bucket (Stripe)        |  429 Too Many Requests
+|   Redis: in-memory, low latency|  (Stripe: 429 or 503)
++--------------------------------+
+   |  under the limit
+   v
+  API
 
-  token bucket: refill at a fixed rate; 1 token per request; bursts ok
-  fixed window: counter resets at block edges (can double at the boundary)
-  sliding log: timestamps in a rolling window (precise; more memory)
+fixed window:  counter resets to 0 at each block edge
+sliding log:   timestamps inside a rolling window
 ```
 
 ```python
 # Toy limiter, not Redis. python3 - <<'PY' ... PY
-# 5 tokens, 1/hour refill, 5 req/hour, and 429 are the academy's.
-# Fake clock, lazy refill, 3599/3600 edges, and ok/429 labels are the toy's.
+H, N = 3600, 5  # 5 per hour, 1 token per hour; times are toy seconds
 
-class Clock:
-    def __init__(self):
-        self.t = 0.0
-    def now(self):
-        return self.t
-    def set(self, t):
-        self.t = float(t)
+def token_bucket(times):  # starts with 5 tokens, refills 1 per hour (worked out on each call)
+    tokens, last, out = float(N), 0, []
+    for t in times:
+        tokens, last = min(N, tokens + (t - last) / H), t
+        ok = tokens >= 1
+        if ok:
+            tokens -= 1
+        out.append(ok)
+    return out
 
-clock = Clock()
+def fixed_window(times):  # equal hour blocks, count resets to 0 in a new block
+    count, block, out = 0, None, []
+    for t in times:
+        if t // H != block:
+            block, count = t // H, 0
+        ok = count < N
+        if ok:
+            count += 1
+        out.append(ok)
+    return out
 
-class TokenBucket:
-    def __init__(self, cap, per_sec):
-        self.cap, self.per_sec = cap, per_sec
-        self.tokens, self.last = float(cap), clock.now()
-    def allow(self):
-        now = clock.now()
-        gained = (now - self.last) * self.per_sec  # lazy refill: toy choice
-        self.tokens = min(self.cap, self.tokens + gained)
-        self.last = now
-        if self.tokens >= 1:
-            self.tokens -= 1
-            return True
-        return False
+def sliding_log(times):  # keeps timestamps from the last hour only
+    log, out = [], []
+    for t in times:
+        log = [s for s in log if s > t - H]
+        ok = len(log) < N
+        if ok:
+            log.append(t)
+        out.append(ok)
+    return out
 
-class FixedWindow:
-    def __init__(self, limit, window):
-        self.limit, self.window = limit, window
-        self.count, self.start = 0, None
-    def allow(self):
-        start = clock.now() // self.window * self.window  # toy block edge
-        if self.start != start:
-            self.start, self.count = start, 0
-        if self.count >= self.limit:
-            return False
-        self.count += 1
-        return True
+edge = [3599] * 5 + [3600] * 5  # end of one window, start of the next
+def show(name, out):
+    print(name, " ".join("ok" if ok else "429" for ok in out))
 
-class SlidingLog:
-    def __init__(self, limit, window):
-        self.limit, self.window, self.log = limit, window, []
-    def allow(self):
-        now = clock.now()
-        cutoff = now - self.window
-        self.log = [t for t in self.log if t > cutoff]  # toy drop rule
-        if len(self.log) >= self.limit:
-            return False
-        self.log.append(now)
-        return True
-
-def tag(ok):
-    return "ok" if ok else "429"
-
-HOUR, cap, limit = 3600, 5, 5  # 1 hour / 5: academy examples
-tb = TokenBucket(cap, 1 / HOUR)
-clock.set(0)
-print("tb burst", [tag(tb.allow()) for _ in range(6)])
-clock.set(HOUR)
-print("tb +1h", tag(tb.allow()))
-fw, sl = FixedWindow(limit, HOUR), SlidingLog(limit, HOUR)
-clock.set(3599)
-print("fw end", [tag(fw.allow()) for _ in range(5)])
-clock.set(3600)
-print("fw start", [tag(fw.allow()) for _ in range(5)])
-clock.set(3599)
-print("sl end", [tag(sl.allow()) for _ in range(5)])
-clock.set(3600)
-print("sl start", tag(sl.allow()))
-# tb burst ['ok', 'ok', 'ok', 'ok', 'ok', '429']
-# tb +1h ok
-# fw end ['ok', 'ok', 'ok', 'ok', 'ok']
-# fw start ['ok', 'ok', 'ok', 'ok', 'ok']
-# sl end ['ok', 'ok', 'ok', 'ok', 'ok']
-# sl start 429
+show("token bucket:", token_bucket([0] * 6 + [H]))
+show("fixed window:", fixed_window(edge))
+show("sliding log: ", sliding_log(edge))
+# token bucket: ok ok ok ok ok 429 ok
+# fixed window: ok ok ok ok ok ok ok ok ok ok
+# sliding log:  ok ok ok ok ok 429 429 429 429 429
 ```
 
-Stripe built the limiter on Redis (in-memory, low latency). The academy
-does not claim to know how Stripe solved the distributed case — one user
-may not hit the same server — and sketches DNS pinning to a DC, an
-isolated limiter per DC, twemproxy to share state, and consistent hashing
-on resize; a new TCP connection might still hit a different server in
-the DC. Operational notes it attributes to Stripe: bypass on failure,
-429 or 503, panic mode to switch the limiter off, alerts, and tuning.
-Four types: request (n per second, first line of defense, most popular);
-concurrent in-progress; fleet-usage shedder (critical APIs reserve 20%
-of computing capacity); worker-utilization shedder (non-critical traffic
-shed on overload, re-enabled after a delay, last line of defense). The
-primer has no algorithm section; it lists "Design an API rate limiter"
-and links the Stripe blog. Lazy refill, 3599s/3600s, and `t > cutoff`
-are the toy's.
+Users from a building might share the same IP address, so it is better to
+rate limit a person using an API key instead of their IP address. A banking
+app needs precision and fairness, so the sliding window log is better for
+it. Stripe built its limiter on Redis and considered bypass on failure,
+panic mode to switch it off, alerts, and tuning. It names four types:
+request (first line of defense, the most popular), concurrent requests,
+fleet usage load shedder (critical APIs reserve 20% of computing capacity),
+and worker utilization load shedder (last line of defense).
 
-Sources: [systemdesign42/system-design-academy](https://github.com/systemdesign42/system-design-academy)
-([Rate Limiting Strategies Explained](https://newsletter.systemdesign.one/p/rate-limiting)
-— Neo Kim, #90, 19 Sep 2025: control requests in a time window; 5 logins
-an hour; track IP / user ID / API key; 429; token bucket, leaky bucket,
-fixed window (boundary burst), sliding window counter (approximate),
-sliding window log (precise, memory/CPU); API key over shared IP;
-banking app -> sliding log;
-[This Is How Stripe Does Rate Limiting to Build Scalable APIs](https://newsletter.systemdesign.one/p/rate-limiter)
-— Neo Kim, #9, 28 Sep 2023: token bucket; Redis; 429 or 503; panic mode
-and bypass on failure; four types including 20% fleet shedder; does not
-claim Stripe's distributed solution, sketches DNS / twemproxy /
-consistent hashing);
-[donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
-(Additional system design interview questions: Design an API rate
-limiter, linking the Stripe blog; no algorithm write-up).
+Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
+(Additional system design interview questions: Design an API rate limiter);
+[Rate Limiting Strategies Explained](https://newsletter.systemdesign.one/p/rate-limiting);
+[This Is How Stripe Does Rate Limiting to Build Scalable APIs](https://newsletter.systemdesign.one/p/rate-limiter).
