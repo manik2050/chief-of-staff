@@ -3,96 +3,84 @@
 Learning evidence for Day 55 system design. Not part of the Chief of Staff
 install. The installer does not copy this folder.
 
-The primer's Replication section points at two Database topologies:
-master-slave (leader-follower) and master-master (leader-leader). The
-master serves reads and writes, replicating writes to one or more slaves,
-which serve only reads. Slaves can also replicate to additional slaves in
-a tree-like fashion. If the master goes offline, the system can continue
-to operate in read-only mode until a slave is promoted to a master or a
-new master is provisioned.
+There are two complementary patterns to support high availability:
+fail-over and replication. There are many techniques to scale a relational
+database: master-slave replication, master-master replication, federation,
+sharding, denormalization, and SQL tuning. The master serves reads and
+writes, replicating writes to one or more slaves, which serve only reads.
+Slaves can also replicate to additional slaves in a tree-like fashion. If
+the master goes offline, the system can continue to operate in read-only
+mode until a slave is promoted to a master or a new master is provisioned.
 
 Both masters serve reads and writes and coordinate with each other on
 writes. If either master goes down, the system can continue to operate
-with both reads and writes. Fail-over and replication are complementary.
-A synchronous copy waits for another replica before acknowledging the
-write; an asynchronous copy answers first and replicas catch up later.
-The more read slaves, the more you have to replicate, which leads to
-greater replication lag.
+with both reads and writes. After a write, reads will eventually see it
+(typically within milliseconds). Data is replicated asynchronously. After
+a write, reads will see it. Data is replicated synchronously.
 
 ```
-  leader-follower                         leader-leader
-  writes on leader                        both write and coordinate
-  followers replay + serve reads          either down: still read/write
-  leader down: read-only until
-  a follower is promoted
-
-  async write: ack, then copy (lag ok)
-  sync write:  copy, then ack (less loss on failover)
+  master-slave                        master-master
+  master: reads + writes              both masters: reads + writes
+  writes replicated to slaves         coordinate with each other on writes
+  slaves: reads only                  either down: both reads + writes
+  slaves -> more slaves (tree-like)
+  master offline: read-only until
+  a slave is promoted or a new
+  master is provisioned
 ```
 
 ```python
-# Toy async leader-follower, not a database. python3 - <<'PY' ... PY
-leader, follower = [], []
+# Toy master-slave, not a database. python3 - <<'PY' ... PY
+master, slave = [], []
+tree_slave = []
 
-def write_async(v):
-    leader.append(v)  # ack without waiting for the follower
+def write(v):  # master serves writes
+    master.append(v)
 
-def write_sync(v):
-    leader.append(v)
-    follower.append(v)  # wait for the replica before ack
+def replicate(dst, src):  # one replica copies the next write it does not have yet
+    if len(dst) < len(src):
+        dst.append(src[len(dst)])
 
-def catch_up(n):
-    copied = 0
-    while len(follower) < len(leader) and copied < n:
-        follower.append(leader[len(follower)])
-        copied += 1
-    return copied
+def read_slave():  # slave serves only reads
+    return "".join(slave) or "-"
 
-def failover():
-    return list(follower)  # promote; uncopied leader writes are gone
+def master_fails():  # slave is what a promoted slave would have
+    return "".join(slave) or "-"
 
 for v in "abc":
-    write_async(v)
-print("async 3 writes leader", "".join(leader), "follower", "".join(follower) or "-")
-print("read follower", "".join(follower) or "-", "lag", len(leader) - len(follower))
-catch_up(2)
-print("catch_up 2 follower", "".join(follower), "lag", len(leader) - len(follower))
-print("failover lagging", "".join(failover()))
-catch_up(1)
-print("catch_up 1 failover", "".join(failover()))
-leader.clear(); follower.clear()
-write_sync("a"); write_sync("b"); write_sync("c")
-print("sync 3 writes failover", "".join(failover()))
-# async 3 writes leader abc follower -
-# read follower - lag 3
-# catch_up 2 follower ab lag 1
-# failover lagging ab
-# catch_up 1 failover abc
-# sync 3 writes failover abc
+    write(v)
+print("master writes a b c: master", "".join(master), "slave", read_slave())
+replicate(slave, master)
+replicate(slave, master)
+replicate(tree_slave, slave)
+print("slave copied 2, tree slave copied 1: slave", read_slave(), "tree slave", "".join(tree_slave))
+print("master fails now: slave has", master_fails())
+replicate(slave, master)
+print("slave copied 1 more, master fails: slave has", master_fails())
+# master writes a b c: master abc slave -
+# slave copied 2, tree slave copied 1: slave ab tree slave a
+# master fails now: slave has ab
+# slave copied 1 more, master fails: slave has abc
 ```
 
-The 3 writes, catch-up of 2 then 1, and lag counts are the toy's, not a
-source. Async acked `abc` while the follower still had nothing; a replica
-read was empty and lag was 3. Copying 2 left `ab` on the follower (lag 1);
-promoting then lost `c`. After the last copy, failover kept `abc`. The
-sync path copied before ack, so failover kept all three. There is a
-potential for loss of data if the master fails before any newly written
-data can be replicated to other nodes. Additional logic is needed to
-promote a slave to a master. Most master-master systems are either loosely
-consistent (violating ACID) or have increased write latency due to
-synchronization; conflict resolution comes more into play as more write
-nodes are added and as latency increases. Replication adds more hardware
-and additional complexity.
+There is a potential for loss of data if the master fails before any newly
+written data can be replicated to other nodes. Writes are replayed to the
+read replicas. If there are a lot of writes, the read replicas can get
+bogged down with replaying writes and can't do as many reads. The more
+read slaves, the more you have to replicate, which leads to greater
+replication lag. On some systems, writing to the master can spawn multiple
+threads to write in parallel, whereas read replicas only support writing
+sequentially with a single thread. Additional logic is needed to promote
+a slave to a master. You'll need a load balancer or you'll need to make
+changes to your application logic to determine where to write. Most
+master-master systems are either loosely consistent (violating ACID) or
+have increased write latency due to synchronization. Conflict resolution
+comes more into play as more write nodes are added and as latency
+increases. Replication adds more hardware and additional complexity. See
+[Database scaling](../database/README.md) and
+[Availability patterns](../availability-patterns/README.md).
 
 Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
-(Availability patterns: Fail-over and Replication, master-slave and
-master-master; Consistency patterns: async eventual vs sync strong;
-Database: Master-slave replication, Master-master replication,
-Disadvantage(s): replication — data loss before copy, replay load, more
-slaves greater lag, sequential replica writes, more hardware);
-[systemdesign42/system-design-academy](https://github.com/systemdesign42/system-design-academy)
-([Consistency Patterns](https://systemdesign.one/consistency-patterns/)
-(leader-follower failover is read-only; multi-leader stays read/write;
-sync vs async copy),
-[50 System Design Tradeoffs](https://newsletter.systemdesign.one/p/system-design-tradeoffs)
-(#12 sync vs async replication; #14 replica reads vs primary reads)).
+(Availability patterns: Replication; Consistency patterns: Eventual
+consistency, Strong consistency; Database: Master-slave replication,
+Master-master replication, Disadvantage(s): replication).
