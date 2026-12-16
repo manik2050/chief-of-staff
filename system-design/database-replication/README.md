@@ -14,9 +14,10 @@ mode until a slave is promoted to a master or a new master is provisioned.
 
 Both masters serve reads and writes and coordinate with each other on
 writes. If either master goes down, the system can continue to operate
-with both reads and writes. After a write, reads will eventually see it
-(typically within milliseconds). Data is replicated asynchronously. After
-a write, reads will see it. Data is replicated synchronously.
+with both reads and writes. Eventual consistency: after a write, reads
+will eventually see it (typically within milliseconds); data is replicated
+asynchronously. Strong consistency: after a write, reads will see it; data
+is replicated synchronously.
 
 ```
   master-slave                        master-master
@@ -44,7 +45,7 @@ def replicate(dst, src):  # one replica copies the next write it does not have y
 def read_slave():  # slave serves only reads
     return "".join(slave) or "-"
 
-def master_fails():  # slave is what a promoted slave would have
+def master_fails():  # what the slave holds if the master fails
     return "".join(slave) or "-"
 
 for v in "abc":
