@@ -6,13 +6,14 @@ install. The installer does not copy this folder.
 There are many techniques to scale a relational database: master-slave
 replication, master-master replication, federation, sharding,
 denormalization, and SQL tuning. Federation (or functional partitioning)
-splits up databases by function. For example, instead of a single,
-monolithic database, you could have three databases: forums, users, and
-products, resulting in less read and write traffic to each database and
-therefore less replication lag. Smaller databases result in more data that
-can fit in memory, which in turn results in more cache hits due to
-improved cache locality. With no single central master serializing writes
-you can write in parallel, increasing throughput.
+splits up databases by function.
+
+For example, instead of a single, monolithic database, you could have three
+databases: forums, users, and products, resulting in less read and write
+traffic to each database and therefore less replication lag. Smaller
+databases result in more data that can fit in memory, which in turn results
+in more cache hits due to improved cache locality. With no single central
+master serializing writes you can write in parallel, increasing throughput.
 
 ```
   monolithic                         federated by function
@@ -57,12 +58,3 @@ complexity. See [Database scaling](../database/README.md) and
 Sources: [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer)
 (Database: Federation, Disadvantage(s): federation; Relational database
 management system: techniques to scale a relational database).
-Credit: Donne Martin, system-design-primer (Database: Federation,
-Disadvantage(s): federation).
-Guesses: Toy values are the toy's, not the primer's: keys `u1`/`f1`/`p1`,
-values `ada`/`u1`/`widget`, `-` for a miss. The toy routes reads and writes
-by function to separate dicts and shows a cross-DB join as two dict lookups;
-it does not model a server link, replication lag, cache, parallel writes,
-threads, clocks or networks. Overlap: the main `database` note (Day 4)
-already says federation is users vs products; this note uses the Federation
-section (forums, users, products), the advantages, and the disadvantages.
