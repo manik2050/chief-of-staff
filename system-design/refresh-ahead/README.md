@@ -15,10 +15,9 @@ can accurately predict which items are likely to be needed in the future.
     v
   refresh prior to expiration
     |
-    v
-  hit served from refreshed entry
+    +-- accurate prediction ----> hit served from refreshed entry
     |
-    +-- inaccurate prediction --> reduced performance than without
+    +-- inaccurate prediction --> can result in reduced performance than without refresh-ahead
 ```
 
 ```python
@@ -29,7 +28,7 @@ can accurately predict which items are likely to be needed in the future.
 origin = {"hot": "v1", "other": "x1"}
 cache = {}
 
-def store(key):  # recently accessed entry
+def store(key):  # cache fill
     cache[key] = origin[key]
     print("store", key, cache[key])
 
@@ -45,13 +44,15 @@ def get(key):
     return None
 
 store("hot")
+get("hot")      # recently accessed (hit of v1)
 origin["hot"] = "v2"
 refresh("hot")  # predict hot is needed; refresh before expiration
-get("hot")      # hit of the refreshed value
+get("hot")      # later hit of the refreshed value
 
 refresh("hot")  # predicted refresh is not the item later requested
 get("other")
 # store hot v1
+# hit hot v1
 # refresh hot v2
 # hit hot v2
 # refresh hot v2
