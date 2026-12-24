@@ -12,54 +12,42 @@ request has been made before and try to find the previous result to
 return, in order to save the actual execution.
 
 ```
-  dispatcher
-      |
-      v
-  lookup
-      |
-      v
-  client side (OS or browser)
-      |
-      v
-  server side
-      |
-      v
-  distinct cache layer
+  client <-- return result --- dispatcher
+                                   |
+                                   | lookup
+                                   v
+                                 cache
+
+  otherwise: actual execution, store result to cache
+
+  caches can be located on:
+    client side (OS or browser) | server side | distinct cache layer
 ```
 
 ```python
-# Toy client-side, server-side, distinct cache layer. python3 - <<'PY' ... PY
-client = {"a": "A"}  # OS or browser
-server = {"b": "B"}  # server side
-layer = {"c": "C"}  # distinct cache layer
+# Toy dispatcher cache lookup. python3 - <<'PY' ... PY
+cache = {}  # one cache, as in the primer's dispatcher model
+executed = []  # requests that needed the actual execution
 
-def lookup(k):
-    if k in client:
-        print("hit", "client side", k, client[k])
-        return client[k]
-    print("miss", "client side", k)
-    if k in server:
-        print("hit", "server side", k, server[k])
-        return server[k]
-    print("miss", "server side", k)
-    if k in layer:
-        print("hit", "distinct cache layer", k, layer[k])
-        return layer[k]
-    print("miss", "distinct cache layer", k)
+def dispatch(req):
+    if req in cache:  # lookup if the request has been made before
+        print("hit", req, cache[req])
+        return cache[req]  # previous result, save the actual execution
+    result = req.upper()  # toy stand-in for the actual execution
+    executed.append(req)
+    cache[req] = result  # store result to cache
+    print("miss", req, result)
+    return result
 
-lookup("a")
-lookup("b")
-lookup("c")
-lookup("d")
-# hit client side a A
-# miss client side b
-# hit server side b B
-# miss client side c
-# miss server side c
-# hit distinct cache layer c C
-# miss client side d
-# miss server side d
-# miss distinct cache layer d
+for req in ("a", "b", "a", "c", "b"):
+    dispatch(req)
+print("executed", " ".join(executed))
+# miss a A
+# miss b B
+# hit a A
+# miss c C
+# hit b B
+# executed a b c
 ```
 
 Databases often benefit from a uniform distribution of reads and writes
