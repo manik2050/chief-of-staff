@@ -10,6 +10,10 @@
       "env": {
         "GOOGLE_OAUTH_CREDENTIALS": "/Users/you/.config/cos/gcp-oauth.keys.json"
       }
+    },
+    "scaledown-slm-agent": {
+      "command": "npx",
+      "args": ["-y", "@scaledown/migration-agent"]
     }
   }
 }

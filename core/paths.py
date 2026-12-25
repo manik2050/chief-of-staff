@@ -89,6 +89,11 @@ class Paths:
         return (root or Paths.root()) / "CLAUDE.md"
 
     @staticmethod
+    def scaledown(root: Path | None = None) -> Path:
+        """ScaleDown classify / extract / summarize helper."""
+        return (root or Paths.root()) / "core" / "scaledown.py"
+
+    @staticmethod
     def goals(root: Path | None = None) -> Path:
         return (root or Paths.root()) / "goals.yaml"
 
@@ -142,6 +147,7 @@ class Paths:
                 "goals": str(Paths.goals(base)),
                 "tasks": str(Paths.tasks(base)),
                 "schedules": str(Paths.schedules(base)),
+                "scaledown": str(Paths.scaledown(base)),
                 "manifest": str(Paths.manifest(base)),
             },
             "dirs": {

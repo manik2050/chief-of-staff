@@ -49,9 +49,20 @@ Drafts are shown, never sent. Sending requires the approval protocol in CLAUDE.m
 4. **Tier each item** per CLAUDE.md §8. For each, record privately: tier, goal id, the sender's
    contact tier, and whether it contains a request, a commitment, an FYI, or a decision.
 
+   If `paths.json` lists `files.scaledown` and `$SCALEDOWN_API_KEY` is set (or a
+   gitignored `.env` copied from `env.example` has it), run
+   `python3 <files.scaledown> classify --text -` on the collapsed thread (sender, subject,
+   snippet) and `python3 <files.scaledown> extract --text -` on the same text. Map
+   `top_label` `escalation`/`tier1`/`tier2`/`tier3` onto CLAUDE.md §8; `escalation` still
+   goes to the top of Tier 1. Use extracted `Commitment` / `Deadline` / `PersonName` when
+   capturing tasks. If the key is missing or the command exits non-zero, print
+   `ScaleDown unavailable` once and continue with host judgment. Never write the key to a
+   file.
+
 5. **Check for escalations** before anything else: legal notice, security incident, payment
    failure, a departure, an unhappy customer. These go to the top of Tier 1 and you use the
-   word "escalation" in the output.
+   word "escalation" in the output. ScaleDown `top_label: escalation` is a signal, not a
+   substitute for reading the thread.
 
 6. **Present the triage** before drafting anything:
 
@@ -118,3 +129,5 @@ Drafts are shown, never sent. Sending requires the approval protocol in CLAUDE.m
 - If you cannot tell whether something is Tier 1, it is Tier 1. Over-surfacing costs a line;
   under-surfacing costs a relationship.
 - Never scan X from this command. A named-person override is email or chat, not a timeline.
+- ScaleDown is optional. A missing key or a failed classify/extract is not a reason to skip
+  triage.
