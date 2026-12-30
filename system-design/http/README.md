@@ -11,13 +11,12 @@ to flow through many intermediate routers and servers that perform load
 balancing, caching, encryption, and compression.
 
 A basic HTTP request consists of a verb (method) and a resource (endpoint).
-HTTP is an application layer protocol relying on lower-level protocols such
-as TCP and UDP. Below are common HTTP verbs:
+Below are common HTTP verbs:
 
 ```
-client -- verb + resource --> intermediate routers and servers
+client -- verb + resource --> intermediate routers and servers --> server
            load balancing, caching, encryption, compression
-client <- content + completion status --
+client <-- content + completion status -- intermediate routers and servers <-- server
 
 Verb | Description | Idempotent* | Safe | Cacheable
 GET | Reads a resource | Yes | Yes | Yes
@@ -36,7 +35,7 @@ DELETE | Deletes a resource | Yes | No | No
 data = {}
 
 def request(verb, resource, body=""):
-    # self-contained: verb (method) and a resource (endpoint)
+    # a basic HTTP request: a verb (method) and a resource (endpoint)
     if verb == "GET":
         out = data.get(resource, "none")  # Reads a resource
     elif verb == "POST":
