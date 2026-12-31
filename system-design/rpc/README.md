@@ -17,29 +17,32 @@ procedure call.
 
 ```
 client program
-  |  calls client stub; params pushed onto the stack
+  |
+  |  calls client stub; parameters pushed onto the stack like a local procedure call
   v
-client stub  -- marshals (packs) procedure id + args -->  request
+client stub procedure: marshals (packs) procedure id and arguments into a request message
   |
   v
-client communication module  -- OS sends the message -->  server
+client communication module: OS sends the message from the client to the server
   |
   v
-server communication module  -- OS passes packets -->  server stub
+server communication module: OS passes the incoming packets to the server stub procedure
   |
   v
-server stub  -- unmarshalls the results, calls matching procedure
+server stub procedure: unmarshalls the results, calls the server procedure matching
+                       the procedure id and passes the given arguments
   |
-  |  response repeats the steps above in reverse
+  |  server response repeats the steps above in reverse order
   v
 client program
 
+Sample RPC calls:
 GET /someoperation?data=anId
 POST /anotheroperation
 { "data":"anId"; "anotherdata": "another value" }
 ```
 
-```python3
+```python
 # Toy RPC request/response, not a network. python3 - <<'PY' ... PY
 # dict of procedures as stand-in. no threads, no clock, no randomness, no network.
 
